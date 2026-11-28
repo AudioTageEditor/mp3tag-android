@@ -13,6 +13,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Ekstrak zip
+        run: |
+          unzip -q Mp3Tag-Android.zip -d src
+          PROJ=$(dirname "$(find src -name gradlew | head -n1)")
+          echo "PROJ=$PROJ" >> $GITHUB_ENV
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -22,13 +28,15 @@ jobs:
 
       - name: Build APK
         run: |
+          cd "$PROJ"
           chmod +x gradlew
           ./gradlew assembleDebug
 
       - name: Rename APK
         run: |
           VERSION=${GITHUB_REF_NAME#v}
-          mv app/build/outputs/apk/debug/*.apk Mp3Tag-Android-v${VERSION}.apk
+          APK=$(find "$PROJ" -path "*outputs/apk/debug/*.apk" | head -n1)
+          mv "$APK" Mp3Tag-Android-v${VERSION}.apk
 
       - name: Buat Release
         uses: softprops/action-gh-release@v2
