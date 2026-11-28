@@ -11,7 +11,7 @@
 :root[data-theme="dark"]{color-scheme:dark;--bg:#0f1117;--card:#181b24;--text:#eef0f6;--muted:#9aa2b3;--accent:#8b72ff;--accent-text:#0f1117;--line:#272b38}
 html{scroll-padding-top:env(safe-area-inset-top,0px);scroll-behavior:smooth}
 *,*::before,*::after{box-sizing:inherit}
-body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.6}
+body{margin:0;background:transparent;color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.6}
 .wrap{max-width:860px;margin:0 auto;padding:0 20px}
 section{padding:36px 0}
 h1{font-size:2.2rem;line-height:1.15;margin:.3em 0}
@@ -50,10 +50,18 @@ h2{display:flex;align-items:center;gap:10px}h2::before{content:"";width:5px;heig
 .info{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
 .info .card small{display:block;color:var(--muted);font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px}
 .info .card b{font-size:1.05rem}
+html{background:var(--bg)}
+#bgwrap{position:fixed;inset:0;z-index:-1;overflow:hidden;perspective:1400px;background:var(--bg)}
+#bgwrap::after{content:"";position:absolute;inset:0;z-index:5;pointer-events:none;background:color-mix(in srgb,var(--bg) 78%,transparent)}
+.slide{position:absolute;inset:0;display:grid;place-items:center;opacity:0;backface-visibility:hidden;will-change:transform,opacity}
+.slide.on{opacity:1}
+.slide .blur{position:absolute;inset:-8%;background-size:cover;background-position:center;filter:blur(26px) saturate(1.25)}
+.slide img{position:relative;width:min(92vw,980px);height:auto;border-radius:14px;box-shadow:0 30px 80px rgba(0,0,0,.45)}
 footer{text-align:center;padding:28px 0;color:var(--muted);font-size:.85rem;border-top:1px solid var(--line)}
 </style>
 </head>
 <body>
+<div id="bgwrap" aria-hidden="true"><div class="slide on" id="s0"></div><div class="slide" id="s1"></div></div>
 <div class="wrap">
   <div class="hero">
     <div class="logo">♪</div>
@@ -164,6 +172,38 @@ var GISCUS={repo:"AudioTageEditor/mp3tag-android",repoId:"",category:"General",c
   var a={"repo":GISCUS.repo,"repo-id":GISCUS.repoId,"category":GISCUS.category,"category-id":GISCUS.categoryId,"mapping":"pathname","reactions-enabled":"1","input-position":"top","theme":"preferred_color_scheme","lang":"id"};
   Object.keys(a).forEach(function(k){s.setAttribute("data-"+k,a[k])});
   document.getElementById("giscus-box").appendChild(s);
+})();
+</script>
+<script>
+// ====== BACKGROUND BERGANTI 3D (pakai gambar galeri) ======
+(function(){
+  var imgs=IMG.slice(0,10); // 10 gambar landscape pertama
+  var S=[document.getElementById("s0"),document.getElementById("s1")];
+  function fill(s,src){s.textContent="";var b=document.createElement("div");b.className="blur";b.style.backgroundImage="url("+src+")";var i=document.createElement("img");i.src=src;i.alt="";s.appendChild(b);s.appendChild(i)}
+  var cur=0,last=Math.floor(Math.random()*imgs.length);
+  fill(S[0],imgs[last]);
+  var reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var T=[
+    [[{transform:"rotateY(0)",opacity:1},{transform:"rotateY(-100deg)",opacity:0}],[{transform:"rotateY(100deg)",opacity:0},{transform:"rotateY(0)",opacity:1}]],
+    [[{transform:"rotateX(0)",opacity:1},{transform:"rotateX(90deg)",opacity:0}],[{transform:"rotateX(-90deg)",opacity:0},{transform:"rotateX(0)",opacity:1}]],
+    [[{transform:"translateX(0) rotateY(0)",opacity:1},{transform:"translateX(-60%) rotateY(55deg)",opacity:0}],[{transform:"translateX(60%) rotateY(-55deg)",opacity:0},{transform:"translateX(0) rotateY(0)",opacity:1}]],
+    [[{transform:"scale(1)",opacity:1},{transform:"scale(1.6) translateZ(200px)",opacity:0}],[{transform:"scale(.6) translateZ(-300px)",opacity:0},{transform:"scale(1)",opacity:1}]],
+    [[{transform:"rotateZ(0) scale(1)",opacity:1},{transform:"rotateZ(25deg) rotateY(60deg) scale(.5)",opacity:0}],[{transform:"rotateZ(-25deg) rotateY(-60deg) scale(.5)",opacity:0},{transform:"rotateZ(0) rotateY(0) scale(1)",opacity:1}]],
+    [[{transform:"translateY(0) rotateX(0)",opacity:1},{transform:"translateY(-50%) rotateX(-50deg)",opacity:0}],[{transform:"translateY(50%) rotateX(50deg)",opacity:0},{transform:"translateY(0) rotateX(0)",opacity:1}]]
+  ];
+  function next(){
+    if(document.hidden||!S[0].animate)return;
+    var n=Math.floor(Math.random()*imgs.length);
+    if(n===last&&imgs.length>1)n=(n+1)%imgs.length;
+    last=n;
+    var out=S[cur],inn=S[1-cur];
+    fill(inn,imgs[n]);out.style.zIndex=1;inn.style.zIndex=2;inn.classList.add("on");
+    var t=reduce?[[{opacity:1},{opacity:0}],[{opacity:0},{opacity:1}]]:T[Math.floor(Math.random()*T.length)];
+    var o={duration:1900,easing:"cubic-bezier(.65,0,.35,1)",fill:"both"};
+    var a1=out.animate(t[0],o),a2=inn.animate(t[1],o);
+    a2.onfinish=function(){out.classList.remove("on");a1.cancel();a2.cancel();cur=1-cur};
+  }
+  setInterval(next,7000);
 })();
 </script>
 </body>
